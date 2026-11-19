@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CMMS Auto Inspector</title>
+    <meta name="theme-color" content="#4338ca">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CMMS App">
+
+    <script>
+        const manifest = {
+            "name": "CMMS Auto Inspector",
+            "short_name": "CMMS App",
+            "start_url": ".",
+            "display": "standalone",
+            "background_color": "#f8fafc",
+            "theme_color": "#4338ca",
+            "icons": [{
+                "src": "https://cdn-icons-png.flaticon.com/512/10381/10381488.png",
+                "sizes": "512x512",
+                "type": "image/png"
+            }]
+        };
+        const stringManifest = JSON.stringify(manifest);
+        const blob = new Blob([stringManifest], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen select-none">
+
+    <header class="bg-indigo-700 text-white shadow-md sticky top-0 z-50 py-3.5 px-4 sm:px-6">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-xl shadow-inner border border-indigo-500">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">CMMS Auto Inspector</h1>
+                    <p class="text-indigo-200 text-xs">ระบบจัดการ URL & สแกนตรวจเช็คอัตโนมัติ</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="pwaInstallBtn" onclick="installPWA()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-download"></i> ติดตั้งแอป
+                </button>
+                <button onclick="clearAll()" class="bg-indigo-800 hover:bg-indigo-900 text-indigo-200 text-xs px-3 py-2 rounded-xl transition border border-indigo-600">
+                    <i class="fa-solid fa-rotate-right"></i> ล้างข้อมูล
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+
+        <section class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <span class="inline-block bg-blue-600 text-white text-xs px-2.5 py-0.5 rounded-full font-semibold mb-1">
+                        📌 เครื่องมือเสริมสำหรับเบราว์เซอร์
+                    </span>
+                    <h2 class="text-md font-bold text-slate-900">ปุ่มเติมข้อมูล CMMS (Bookmarklet)</h2>
+                    <p class="text-slate-600 text-xs">
+                        ลากปุ่มนี้ไปวางบน <b>แถบบุ๊คมาร์ค</b> เพื่อกดใช้งานเติม PASS, เติม 0 (ช่อง T4-T7), เติม 30 (ช่อง T14) และเติม - (ช่องข้อความ) ได้ทันที!
+                    </p>
+                </div>
+                <div class="shrink-0 w-full md:w-auto">
+                    <a id="bookmarkletLink" href="#"
+                       onclick="alert('โปรดลากปุ่มนี้ไปวางบนแถบบุ๊คมาร์ค (Bookmarks Bar) นะคะ'); return false;"
+                       class="block text-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl shadow border border-emerald-500 text-xs transition">
+                        <i class="fa-solid fa-bookmark mr-1"></i> ⚡ เติมข้อมูล CMMS (PASS Auto-fill)
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-paste text-indigo-600"></i> วางรายการ URL ตรวจเช็ค
+                </h3>
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
+                    <input type="checkbox" id="autoOpenToggle" class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500" checked>
+                    <span>🚀 เปิดลิงก์อัตโนมัติทันที</span>
+                </label>
+            </div>
+
+            <textarea id="urlInput" rows="3" placeholder="วางลิงก์ URL ที่นี่... (วางกี่ลิงก์ก็ได้ค่ะ)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 text-xs font-mono text-slate-700 mb-3"></textarea>
+
+            <button onclick="processPastedUrls()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow ml-auto">
+                <i class="fa-solid fa-bolt"></i> ประมวลผลและเปิดลิงก์
+            </button>
+        </section>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-file-arrow-up text-indigo-600"></i> อัปโหลดรูป QR Code
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-3">สแกนหลายรูปภาพพร้อมกันได้</p>
+
+                    <label class="border-2 border-dashed border-indigo-200 hover:border-indigo-500 bg-indigo-50/50 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition text-center group">
+                        <i class="fa-solid fa-qrcode text-2xl text-indigo-400 group-hover:text-indigo-600 mb-1"></i>
+                        <span class="text-xs font-semibold text-slate-700">คลิกเพื่อเลือกไฟล์รูปภาพ QR</span>
+                        <input type="file" id="qrFileInput" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event)">
+                    </label>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-camera text-indigo-600"></i> สแกนด้วยกล้องสด
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-3">เปิดกล้องสแกน QR Code โดยตรง</p>
+
+                    <div id="cameraContainer" class="relative bg-slate-900 rounded-xl overflow-hidden h-28 flex items-center justify-center border border-slate-300">
+                        <video id="webcamVideo" class="w-full h-full object-cover hidden"></video>
+                        <canvas id="qrCanvas" class="hidden"></canvas>
+                        <div id="cameraPlaceholder" class="text-center p-2">
+                            <i class="fa-solid fa-video-slash text-xl text-slate-500 mb-1"></i>
+                            <p class="text-xs text-slate-400">กล้องปิดอยู่</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button id="toggleCameraBtn" onclick="toggleCamera()" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium py-2 rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-camera"></i> <span>เปิดกล้องสแกน</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-indigo-600"></i> รายการลิงก์ทั้งหมด (<span id="scanCount" class="text-indigo-600">0</span>)
+                    </h2>
+                </div>
+                <div class="flex gap-2 flex-wrap justify-end items-center">
+                    <select id="batchSize" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-slate-700">
+                        <option value="5">ทีละ 5</option>
+                        <option value="10">ทีละ 10</option>
+                        <option value="20" selected>ทีละ 20</option>
+                        <option value="30">ทีละ 30</option>
+                    </select>
+                    <button id="batchBtn" onclick="openNextBatch()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                        <i class="fa-solid fa-forward"></i> <span id="batchLabel">เปิดชุดถัดไป</span>
+                    </button>
+                    <button onclick="openAllLinks()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดทุกลิงก์
+                    </button>
+                    <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                        <i class="fa-solid fa-file-excel"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div id="scannedList" class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
+                <div id="emptyState" class="p-8 text-center text-slate-400">
+                    <i class="fa-solid fa-link text-3xl mb-2 text-slate-200"></i>
+                    <p class="text-xs">ยังไม่มีรายการลิงก์</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let scannedResults = [];
+        let isCameraActive = false;
+        let videoStream = null;
+        let animationFrameId = null;
+        let deferredPrompt;
+
+        // ---------- Bookmarklet (สร้างจากฟังก์ชัน เพื่อไม่ให้ต้อง escape ยาว ๆ) ----------
+        function cmmsFillRoutine() {
+            (async function () {
+                const fire = (el) => {
+                    el.focus(); el.click();
+                    if (el.firstElementChild) el.firstElementChild.click();
+                    const k = Object.keys(el).find(x => x.startsWith('__reactProps$') || x.startsWith('__reactEventHandlers$'));
+                    if (k && el[k] && el[k].onClick) {
+                        el[k].onClick({ preventDefault: () => {}, stopPropagation: () => {}, target: el, currentTarget: el });
+                    }
+                };
+                const buttons = Array.from(document.querySelectorAll('button[id*="pass"]')).filter(b => {
+                    const id = (b.id || '').toLowerCase();
+                    return !id.includes('notpass') && !id.includes('not_pass');
+                });
+                for (const b of buttons) {
+                    fire(b);
+                    b.style.setProperty('background-color', '#10B981', 'important');
+                    b.style.setProperty('color', '#ffffff', 'important');
+                    await new Promise(r => setTimeout(r, 100));
+                }
+                document.querySelectorAll('textarea, input').forEach(input => {
+                    const id = (input.id || '');
+                    const placeholder = (input.placeholder || '').toLowerCase();
+                    let text = '';
+                    let curr = input;
+                    for (let i = 0; i < 5; i++) {
+                        if (curr.parentElement) { curr = curr.parentElement; text += ' ' + curr.innerText; }
+                    }
+                    text = text.toLowerCase();
+                    let val = '0';
+                    if (id === 'T14' || text.includes('แรงดัน') || text.includes('psi') || text.includes('pressure') || placeholder.includes('แรงดัน')) {
+                        val = '30';
+                    } else if (input.tagName.toLowerCase() === 'textarea' || text.includes('หมายเหตุ') || placeholder.includes('ใส่ข้อความ')) {
+                        val = '-';
+                    }
+                    input.focus();
+                    const isTextarea = input.tagName.toLowerCase() === 'textarea';
+                    const proto = isTextarea ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+                    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+                    if (setter) setter.call(input, val); else input.value = val;
+                    const rk = Object.keys(input).find(k => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
+                    if (rk && input[rk] && input[rk].onChange) {
+                        input[rk].onChange({ target: { value: val }, currentTarget: { value: val } });
+                    }
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    input.blur();
+                });
+                await new Promise(r => setTimeout(r, 300));
+                const checkSvg = document.querySelector('svg[data-testid="CheckIcon"]');
+                if (checkSvg) fire(checkSvg.closest('button, a, div') || checkSvg);
+            })();
+        }
+        document.getElementById('bookmarkletLink').href =
+            'javascript:(' + encodeURIComponent(cmmsFillRoutine.toString()) + ')()';
+
+        // ---------- PWA ----------
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('pwaInstallBtn').classList.remove('hidden');
+        });
+
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        document.getElementById('pwaInstallBtn').classList.add('hidden');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+
+        // ---------- เปิดลิงก์ ----------
+        // เปิดแท็บใหม่ (คนละโดเมนจึงฉีดสคริปต์ไม่ได้ ให้ใช้ Bookmarklet แทน)
+        const openedSet = new Set();
+
+        function openCmmsUrl(url) {
+            const w = window.open(url, '_blank');
+            if (w) openedSet.add(url);
+            updateBatchLabel();
+            return !!w; // true = เปิดสำเร็จ, false = ถูกบล็อก
+        }
+
+        const POPUP_HELP =
+            'Chrome บล็อกป๊อปอัปไว้ค่ะ วิธีแก้:\n' +
+            '1) พิมพ์ chrome://settings/content/popups ที่ช่อง URL แล้วกด Enter\n' +
+            '2) ตรงช่อง "อนุญาตให้ส่งป๊อปอัป" กด เพิ่ม\n' +
+            '3) ใส่ file:/// แล้วกดเพิ่ม\n' +
+            '4) กลับมาหน้านี้ กด F5 แล้วลองใหม่อีกครั้ง';
+
+        function openLinks(urls) {
+            let opened = 0;
+            for (const u of urls) {
+                if (openCmmsUrl(u)) opened++;
+                else break; // ถูกบล็อกแล้ว ไม่ต้องลองต่อ
+            }
+            if (opened < urls.length) {
+                alert(`เปิดได้ ${opened} จาก ${urls.length} ลิงก์ค่ะ\n\n` + POPUP_HELP);
+            }
+            return opened;
+        }
+
+        function pendingUrls() {
+            // เก่า → ใหม่ เฉพาะอันที่ยังไม่เคยเปิด
+            return [...scannedResults].reverse().map(i => i.url).filter(u => !openedSet.has(u));
+        }
+
+        function updateBatchLabel() {
+            const el = document.getElementById('batchLabel');
+            if (!el) return;
+            const total = scannedResults.length;
+            const left = pendingUrls().length;
+            el.textContent = total === 0 ? 'เปิดชุดถัดไป' : `เปิดชุดถัดไป (เหลือ ${left}/${total})`;
+        }
+
+        function openNextBatch() {
+            if (scannedResults.length === 0) return alert('ยังไม่มีลิงก์ค่ะ');
+            const size = parseInt(document.getElementById('batchSize').value, 10) || 10;
+            const batch = pendingUrls().slice(0, size);
+            if (batch.length === 0) return alert('เปิดครบทุกลิงก์แล้วค่ะ ✅');
+            openLinks(batch);
+        }
+
+        function openAllLinks() {
+            if (scannedResults.length === 0) return alert('ยังไม่มีลิงก์ค่ะ');
+            openLinks([...scannedResults].reverse().map(i => i.url));
+        }
+
+        function processPastedUrls() {
+            const textarea = document.getElementById('urlInput');
+            const autoOpen = document.getElementById('autoOpenToggle').checked;
+            const text = textarea.value.trim();
+
+            if (!text) return alert('กรุณาวางลิงก์ URL ก่อนนะคะ');
+            const urlMatches = text.match(/(https?:\/\/[^\s]+)/g);
+
+            if (urlMatches && urlMatches.length > 0) {
+                // เพิ่มเข้ารายการทั้งหมดก่อน (ไม่เปิดทีละอัน) แล้วเปิดพร้อมกันรอบเดียว
+                urlMatches.forEach(url => addQrResult(url, 'วาง URL Direct', false));
+                textarea.value = '';
+                if (autoOpen) openLinks(urlMatches);
+            } else {
+                alert('ไม่พบลิงก์ URL ที่ถูกต้องค่ะ');
+            }
+        }
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            const autoOpen = document.getElementById('autoOpenToggle').checked;
+            if (!files || files.length === 0) return;
+
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = new Image();
+                    img.onload = function () {
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        context.drawImage(img, 0, 0, img.width, img.height);
+
+                        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                        const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                        if (code) {
+                            addQrResult(code.data, file.name, autoOpen);
+                        } else {
+                            alert(`ไม่สามารถอ่าน QR Code จากไฟล์: ${file.name}`);
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        async function toggleCamera() {
+            const video = document.getElementById('webcamVideo');
+            const placeholder = document.getElementById('cameraPlaceholder');
+            const btn = document.getElementById('toggleCameraBtn');
+
+            if (isCameraActive) {
+                if (videoStream) videoStream.getTracks().forEach(track => track.stop());
+                cancelAnimationFrame(animationFrameId);
+                video.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-camera"></i> <span>เปิดกล้องสแกน</span>';
+                isCameraActive = false;
+            } else {
+                try {
+                    videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                    video.srcObject = videoStream;
+                    video.setAttribute("playsinline", true);
+                    video.play();
+
+                    video.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                    btn.innerHTML = '<i class="fa-solid fa-video-slash"></i> <span>ปิดกล้อง</span>';
+                    isCameraActive = true;
+                    requestAnimationFrame(tickCamera);
+                } catch (err) {
+                    alert('ไม่สามารถเข้าถึงกล้องได้ค่ะ');
+                }
+            }
+        }
+
+        function tickCamera() {
+            const video = document.getElementById('webcamVideo');
+            const canvasElement = document.getElementById('qrCanvas');
+            const canvas = canvasElement.getContext('2d');
+            const autoOpen = document.getElementById('autoOpenToggle').checked;
+
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvasElement.height = video.videoHeight;
+                canvasElement.width = video.videoWidth;
+                canvas.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
+
+                const imageData = canvas.getImageData(0, 0, canvasElement.width, canvasElement.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                if (code && code.data) {
+                    const isRecentDuplicate = scannedResults.some(r => r.url === code.data && (Date.now() - r.timestamp) < 3000);
+                    if (!isRecentDuplicate) {
+                        addQrResult(code.data, 'กล้องสแกน', autoOpen);
+                    }
+                }
+            }
+            if (isCameraActive) animationFrameId = requestAnimationFrame(tickCamera);
+        }
+
+        function addQrResult(urlText, sourceName, autoOpen = false) {
+            let point = '-', docid = '-';
+            try {
+                const parsedUrl = new URL(urlText);
+                point = parsedUrl.searchParams.get('point') || '-';
+                docid = parsedUrl.searchParams.get('docid') || '-';
+            } catch (e) {}
+
+            const newItem = {
+                id: Date.now() + Math.random(),
+                url: urlText,
+                point: point,
+                docid: docid,
+                source: sourceName,
+                timestamp: Date.now(),
+                timeString: new Date().toLocaleTimeString('th-TH')
+            };
+
+            scannedResults.unshift(newItem);
+            renderList();
+            if (autoOpen) openCmmsUrl(urlText);
+        }
+
+        function renderList() {
+            const container = document.getElementById('scannedList');
+            const emptyState = document.getElementById('emptyState');
+            const countLabel = document.getElementById('scanCount');
+
+            countLabel.textContent = scannedResults.length;
+            updateBatchLabel();
+            if (scannedResults.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(emptyState);
+                return;
+            }
+
+            container.innerHTML = scannedResults.map((item, index) => `
+                <div class="p-3.5 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1 flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap text-xs">
+                            <span class="bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded">#${scannedResults.length - index}</span>
+                            <span class="text-slate-400"><i class="fa-regular fa-clock"></i> ${item.timeString}</span>
+                            <span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">${item.source}</span>
+                        </div>
+                        <div class="flex gap-3 text-xs font-semibold text-slate-700">
+                            <span>Point: <strong class="text-indigo-600 font-mono">${item.point}</strong></span>
+                            <span>Doc ID: <strong class="text-indigo-600 font-mono">${item.docid}</strong></span>
+                        </div>
+                        <p class="text-xs font-mono text-slate-500 truncate bg-slate-100 p-1 rounded border border-slate-200">${item.url}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="openCmmsUrl(scannedResults.find(r => r.id === ${item.id}).url)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดหน้าเว็บ
+                        </button>
+                        <button onclick="removeItem(${item.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs px-2.5 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function removeItem(id) {
+            scannedResults = scannedResults.filter(item => item.id !== id);
+            renderList();
+        }
+
+        function clearAll() {
+            if (scannedResults.length === 0) return;
+            if (confirm('ต้องการล้างรายการทั้งหมดใช่หรือไม่?')) {
+                scannedResults = [];
+                openedSet.clear();
+                renderList();
+            }
+        }
+
+        function exportToCSV() {
+            if (scannedResults.length === 0) return alert('ไม่มีข้อมูลสำหรับ Export ค่ะ');
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFFNo,Point,DocID,Source,URL,Time\n";
+            scannedResults.forEach((item, index) => {
+                csvContent += `"${scannedResults.length - index}","${item.point}","${item.docid}","${item.source}","${item.url}","${item.timeString}"\n`;
+            });
+            const link = document.createElement("a");
+            link.setAttribute("href", encodeURI(csvContent));
+            link.setAttribute("download", `CMMS_Links_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
