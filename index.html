@@ -66,22 +66,19 @@
             <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div class="space-y-1">
                     <span class="inline-block bg-blue-600 text-white text-xs px-2.5 py-0.5 rounded-full font-semibold mb-1">
-                        📌 ปุ่มลอยเติมข้อมูล CMMS (รองรับรอบ 187 / ติ๊กถูก / ปิดแท็บ)
+                        📌 เครื่องมือเสริมสำหรับเบราว์เซอร์
                     </span>
-                    <h2 class="text-md font-bold text-slate-900">เครื่องมือเรียกแผงปุ่มลอยบนหน้า CMMS</h2>
+                    <h2 class="text-md font-bold text-slate-900">ปุ่มเติมข้อมูล CMMS (Bookmarklet)</h2>
                     <p class="text-slate-600 text-xs">
-                        <b>บนคอม:</b> ลากปุ่มสีเขียวไปวางบนแถบบุ๊คมาร์ค | <b>บนมือถือ (Brave):</b> กดปุ่มสีดำด้านข้างเพื่อคัดลอกโค้ดไปใส่ในบุ๊คมาร์ค
+                        ลากปุ่มนี้ไปวางบน <b>แถบบุ๊คมาร์ค</b> เพื่อกดใช้งานเติม PASS, เติม 0 (ช่อง T4-T7), เติม 30 (ช่อง T14) และเติม - (ช่องข้อความ) ได้ทันที!
                     </p>
                 </div>
-                <div class="shrink-0 w-full md:w-auto flex flex-col sm:flex-row gap-2">
+                <div class="shrink-0 w-full md:w-auto">
                     <a id="bookmarkletLink" href="#"
-                       onclick="alert('บนคอมพิวเตอร์ให้ลากปุ่มนี้ไปวางบนแถบบุ๊คมาร์ค หรือกดปุ่มคัดลอกโค้ดปุ่มลอยสำหรับมือถือครับ'); return false;"
+                       onclick="alert('โปรดลากปุ่มนี้ไปวางบนแถบบุ๊คมาร์ค (Bookmarks Bar) นะคะ'); return false;"
                        class="block text-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl shadow border border-emerald-500 text-xs transition">
-                        <i class="fa-solid fa-bookmark mr-1"></i> ⚡ เรียกปุ่มลอย CMMS
+                        <i class="fa-solid fa-bookmark mr-1"></i> ⚡ เติมข้อมูล CMMS (PASS Auto-fill)
                     </a>
-                    <button onclick="copyFloatingCode()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl shadow text-xs transition flex items-center justify-center gap-1.5">
-                        <i class="fa-regular fa-copy"></i> คัดลอกโค้ดปุ่มลอย (มือถือ)
-                    </button>
                 </div>
             </div>
         </section>
@@ -97,7 +94,7 @@
                 </label>
             </div>
 
-            <textarea id="urlInput" rows="3" placeholder="วางลิงก์ URL ที่นี่... (วางกี่ลิงก์ก็ได้ครับ)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 text-xs font-mono text-slate-700 mb-3"></textarea>
+            <textarea id="urlInput" rows="3" placeholder="วางลิงก์ URL ที่นี่... (วางกี่ลิงก์ก็ได้ค่ะ)" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 text-xs font-mono text-slate-700 mb-3"></textarea>
 
             <button onclick="processPastedUrls()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow ml-auto">
                 <i class="fa-solid fa-bolt"></i> ประมวลผลและเปิดลิงก์
@@ -190,185 +187,62 @@
         let animationFrameId = null;
         let deferredPrompt;
 
-        // ---------- สคริปต์สร้างแผงปุ่มลอยบนหน้า CMMS ----------
-        function createFloatingPanel() {
-            const PANEL_ID = 'cmms-float-panel';
-            const KEY_187 = 'cmms_round187';
-            const KEY_TICK = 'cmms_autotick';
-            const KEY_CLOSE = 'cmms_autoclose';
-            const CLOSE_DELAY_MS = 2500;
-
-            if (document.getElementById(PANEL_ID)) return;
-
-            async function fillCmms(opts) {
-                const buttons = Array.from(document.querySelectorAll('button[id*="pass"]')).filter(btn => {
-                    const id = (btn.id || '').toLowerCase();
-                    return !id.includes('notpass') && !id.includes('not_pass');
-                });
-                for (const btn of buttons) {
-                    btn.focus(); btn.click();
-                    if (btn.firstElementChild) btn.firstElementChild.click();
-                    const key = Object.keys(btn).find(k => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
-                    if (key && btn[key] && btn[key].onClick) {
-                        btn[key].onClick({ preventDefault: () => {}, stopPropagation: () => {}, target: btn, currentTarget: btn });
-                    }
-                    btn.style.setProperty('background-color', '#10B981', 'important');
-                    btn.style.setProperty('color', '#ffffff', 'important');
-                    await new Promise(r => setTimeout(r, 30));
-                }
-
-                const clearErr = (el) => {
-                    let parent = el.parentElement;
-                    for (let i = 0; i < 4; i++) {
-                        if (parent) {
-                            parent.classList.remove('Mui-error');
-                            const label = parent.querySelector('label');
-                            if (label) { label.classList.remove('Mui-error'); label.setAttribute('data-shrink', 'true'); }
-                            parent = parent.parentElement;
-                        }
+        // ---------- Bookmarklet (สร้างจากฟังก์ชัน เพื่อไม่ให้ต้อง escape ยาว ๆ) ----------
+        function cmmsFillRoutine() {
+            (async function () {
+                const fire = (el) => {
+                    el.focus(); el.click();
+                    if (el.firstElementChild) el.firstElementChild.click();
+                    const k = Object.keys(el).find(x => x.startsWith('__reactProps$') || x.startsWith('__reactEventHandlers$'));
+                    if (k && el[k] && el[k].onClick) {
+                        el[k].onClick({ preventDefault: () => {}, stopPropagation: () => {}, target: el, currentTarget: el });
                     }
                 };
-
-                for (const area of Array.from(document.querySelectorAll('textarea'))) {
-                    area.focus();
-                    const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
-                    if (setter) setter.call(area, '-'); else area.value = '-';
-                    area.setAttribute('aria-invalid', 'false');
-                    area.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '-' }));
-                    area.dispatchEvent(new Event('change', { bubbles: true }));
-                    const rk = Object.keys(area).find(k => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
-                    if (rk && area[rk] && area[rk].onChange) {
-                        try { area[rk].onChange({ target: { value: '-' }, currentTarget: { value: '-' } }); } catch (e) {}
-                    }
-                    clearErr(area);
+                const buttons = Array.from(document.querySelectorAll('button[id*="pass"]')).filter(b => {
+                    const id = (b.id || '').toLowerCase();
+                    return !id.includes('notpass') && !id.includes('not_pass');
+                });
+                for (const b of buttons) {
+                    fire(b);
+                    b.style.setProperty('background-color', '#10B981', 'important');
+                    b.style.setProperty('color', '#ffffff', 'important');
+                    await new Promise(r => setTimeout(r, 100));
                 }
-                await new Promise(r => setTimeout(r, 100));
-
-                for (const input of Array.from(document.querySelectorAll('input'))) {
-                    if (input.closest('#' + PANEL_ID)) continue;
-                    const id = (input.id || '').toUpperCase();
+                document.querySelectorAll('textarea, input').forEach(input => {
+                    const id = (input.id || '');
+                    const placeholder = (input.placeholder || '').toLowerCase();
                     let text = '';
                     let curr = input;
                     for (let i = 0; i < 5; i++) {
                         if (curr.parentElement) { curr = curr.parentElement; text += ' ' + curr.innerText; }
                     }
                     text = text.toLowerCase();
-
-                    const isT8 = id === 'T8';
-                    const isT14 = !isT8 && (id === 'T14' || id === '14' || text.includes('แรงดัน'));
-                    const isZeroPoint = /^T[4-7]$/.test(id) || text.includes('trouble') || text.includes('disable') ||
-                        text.includes('supervisory') || text.includes('monitor') || text.includes('security');
-                    const val = isT8 ? (opts.round187 ? '187' : '0') : (isT14 ? '30' : '0');
-
-                    input.focus();
-                    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
-                    if (setter) setter.call(input, val); else input.value = val;
-                    input.setAttribute('aria-invalid', 'false');
-                    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: val }));
-                    input.dispatchEvent(new Event('change', { bubbles: true }));
-
-                    if ((isZeroPoint || isT8) && !isT14) {
-                        try {
-                            if (typeof input.stepUp === 'function') input.stepUp(1);
-                            input.dispatchEvent(new Event('input', { bubbles: true }));
-                            await new Promise(r => setTimeout(r, 60));
-                            if (typeof input.stepDown === 'function') input.stepDown(1);
-                            input.dispatchEvent(new Event('input', { bubbles: true }));
-                            await new Promise(r => setTimeout(r, 60));
-                        } catch (e) {}
+                    let val = '0';
+                    if (id === 'T14' || text.includes('แรงดัน') || text.includes('psi') || text.includes('pressure') || placeholder.includes('แรงดัน')) {
+                        val = '30';
+                    } else if (input.tagName.toLowerCase() === 'textarea' || text.includes('หมายเหตุ') || placeholder.includes('ใส่ข้อความ')) {
+                        val = '-';
                     }
-
+                    input.focus();
+                    const isTextarea = input.tagName.toLowerCase() === 'textarea';
+                    const proto = isTextarea ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+                    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+                    if (setter) setter.call(input, val); else input.value = val;
                     const rk = Object.keys(input).find(k => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
                     if (rk && input[rk] && input[rk].onChange) {
-                        try { input[rk].onChange({ target: { value: val }, currentTarget: { value: val } }); } catch (e) {}
+                        input[rk].onChange({ target: { value: val }, currentTarget: { value: val } });
                     }
-                    clearErr(input);
-                    await new Promise(r => setTimeout(r, 40));
-                }
-
-                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-
-                let ticked = false;
-                if (opts.autoTick) {
-                    await new Promise(r => setTimeout(r, 300));
-                    const checkSvg = document.querySelector('svg[data-testid="CheckIcon"]');
-                    if (checkSvg) {
-                        const checkBtn = checkSvg.closest('button, a, div') || checkSvg;
-                        checkBtn.click();
-                        const key = Object.keys(checkBtn).find(k => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
-                        if (key && checkBtn[key] && checkBtn[key].onClick) {
-                            checkBtn[key].onClick({ preventDefault: () => {}, stopPropagation: () => {}, target: checkBtn, currentTarget: checkBtn });
-                        }
-                        ticked = true;
-                    }
-                }
-                return ticked;
-            }
-
-            const load = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch (e) { return d; } };
-            const save = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {} };
-
-            const panel = document.createElement('div');
-            panel.id = PANEL_ID;
-            panel.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:sans-serif;';
-
-            const opts = document.createElement('div');
-            opts.style.cssText = 'background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;font-size:13px;color:#1e293b;box-shadow:0 4px 14px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:6px;';
-
-            const mkCheck = (label, key, def) => {
-                const wrap = document.createElement('label');
-                wrap.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;';
-                const cb = document.createElement('input');
-                cb.type = 'checkbox';
-                cb.checked = load(key, def);
-                cb.addEventListener('change', () => save(key, cb.checked));
-                const span = document.createElement('span');
-                span.textContent = label;
-                wrap.appendChild(cb); wrap.appendChild(span);
-                opts.appendChild(wrap);
-                return cb;
-            };
-
-            const cb187 = mkCheck('รอบ 187 (T8 = 187)', KEY_187, false);
-            const cbTick = mkCheck('กดติ๊กถูกให้อัตโนมัติ', KEY_TICK, true);
-            const cbClose = mkCheck('ปิดแท็บหลังติ๊กถูก', KEY_CLOSE, false);
-
-            const btn = document.createElement('button');
-            btn.textContent = '⚡ เติมข้อมูล CMMS';
-            btn.style.cssText = 'padding:14px 28px;background:#10B981;color:#fff;font-weight:bold;font-size:16px;border:none;border-radius:50px;box-shadow:0 10px 25px rgba(16,185,129,0.5);cursor:pointer;';
-            btn.addEventListener('click', async () => {
-                btn.disabled = true;
-                btn.textContent = '⏳ กำลังทำงาน...';
-                try {
-                    const ticked = await fillCmms({ round187: cb187.checked, autoTick: cbTick.checked });
-                    btn.textContent = '✅ เรียบร้อย!';
-                    if (cbClose.checked && ticked) {
-                        btn.textContent = '⏳ รอบันทึกแล้วปิดแท็บ...';
-                        await new Promise(r => setTimeout(r, CLOSE_DELAY_MS));
-                        window.close();
-                        return;
-                    }
-                } catch (e) {
-                    btn.textContent = '❌ เกิดข้อผิดพลาด';
-                }
-                setTimeout(() => { btn.textContent = '⚡ เติมข้อมูล CMMS'; btn.disabled = false; }, 2000);
-            });
-
-            panel.appendChild(opts);
-            panel.appendChild(btn);
-            document.body.appendChild(panel);
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    input.blur();
+                });
+                await new Promise(r => setTimeout(r, 300));
+                const checkSvg = document.querySelector('svg[data-testid="CheckIcon"]');
+                if (checkSvg) fire(checkSvg.closest('button, a, div') || checkSvg);
+            })();
         }
-
-        const floatingBookmarkletHref = 'javascript:(' + encodeURIComponent(createFloatingPanel.toString()) + ')()';
-        document.getElementById('bookmarkletLink').href = floatingBookmarkletHref;
-
-        function copyFloatingCode() {
-            navigator.clipboard.writeText(floatingBookmarkletHref).then(() => {
-                alert('คัดลอกโค้ดปุ่มลอยเรียบร้อยแล้วครับ!\n\nวิธีตั้งค่าใน Brave:\n1. กดรูปบุ๊คมาร์คเซฟหน้าไหนก็ได้ไว้ 1 อัน\n2. กดแก้ไข (Edit) ตั้งชื่อว่า "ปุ่มลอย CMMS" แล้ววางโค้ดนี้ลงในช่อง URL\n3. เวลาเปิดหน้าตรวจเช็คของ LPN ให้พิมพ์คำว่า "ปุ่มลอย CMMS" ที่ช่อง URL ด้านบนแล้วกดเลือก แผงปุ่มลอยจะเด้งขึ้นมาที่มุมขวาล่างทันทีครับ');
-            }).catch(() => {
-                alert('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณากดค้างที่ปุ่มสีเขียวแล้วเลือก Copy link address ครับ');
-            });
-        }
+        document.getElementById('bookmarkletLink').href =
+            'javascript:(' + encodeURIComponent(cmmsFillRoutine.toString()) + ')()';
 
         // ---------- PWA ----------
         window.addEventListener('beforeinstallprompt', (e) => {
@@ -390,34 +264,37 @@
         }
 
         // ---------- เปิดลิงก์ ----------
+        // เปิดแท็บใหม่ (คนละโดเมนจึงฉีดสคริปต์ไม่ได้ ให้ใช้ Bookmarklet แทน)
         const openedSet = new Set();
 
         function openCmmsUrl(url) {
             const w = window.open(url, '_blank');
             if (w) openedSet.add(url);
             updateBatchLabel();
-            return !!w;
+            return !!w; // true = เปิดสำเร็จ, false = ถูกบล็อก
         }
 
         const POPUP_HELP =
-            'เบราว์เซอร์บล็อกป๊อปอัปไว้ครับ วิธีแก้:\n' +
-            '1) เข้าไปที่ Settings (การตั้งค่า) > Site settings (การตั้งค่าเว็บไซต์)\n' +
-            '2) เลือก Pop-ups and redirects (ป๊อปอัปและการเปลี่ยนเส้นทาง)\n' +
-            '3) กดเปิดอนุญาต (Allow) สำหรับเว็บนี้ แล้วลองกดใหม่อีกครั้งครับ';
+            'Chrome บล็อกป๊อปอัปไว้ค่ะ วิธีแก้:\n' +
+            '1) พิมพ์ chrome://settings/content/popups ที่ช่อง URL แล้วกด Enter\n' +
+            '2) ตรงช่อง "อนุญาตให้ส่งป๊อปอัป" กด เพิ่ม\n' +
+            '3) ใส่ file:/// แล้วกดเพิ่ม\n' +
+            '4) กลับมาหน้านี้ กด F5 แล้วลองใหม่อีกครั้ง';
 
         function openLinks(urls) {
             let opened = 0;
             for (const u of urls) {
                 if (openCmmsUrl(u)) opened++;
-                else break;
+                else break; // ถูกบล็อกแล้ว ไม่ต้องลองต่อ
             }
             if (opened < urls.length) {
-                alert(`เปิดได้ ${opened} จาก ${urls.length} ลิงก์ครับ\n\n` + POPUP_HELP);
+                alert(`เปิดได้ ${opened} จาก ${urls.length} ลิงก์ค่ะ\n\n` + POPUP_HELP);
             }
             return opened;
         }
 
         function pendingUrls() {
+            // เก่า → ใหม่ เฉพาะอันที่ยังไม่เคยเปิด
             return [...scannedResults].reverse().map(i => i.url).filter(u => !openedSet.has(u));
         }
 
@@ -430,15 +307,15 @@
         }
 
         function openNextBatch() {
-            if (scannedResults.length === 0) return alert('ยังไม่มีลิงก์ครับ');
+            if (scannedResults.length === 0) return alert('ยังไม่มีลิงก์ค่ะ');
             const size = parseInt(document.getElementById('batchSize').value, 10) || 10;
             const batch = pendingUrls().slice(0, size);
-            if (batch.length === 0) return alert('เปิดครบทุกลิงก์แล้วครับ ✅');
+            if (batch.length === 0) return alert('เปิดครบทุกลิงก์แล้วค่ะ ✅');
             openLinks(batch);
         }
 
         function openAllLinks() {
-            if (scannedResults.length === 0) return alert('ยังไม่มีลิงก์ครับ');
+            if (scannedResults.length === 0) return alert('ยังไม่มีลิงก์ค่ะ');
             openLinks([...scannedResults].reverse().map(i => i.url));
         }
 
@@ -447,15 +324,16 @@
             const autoOpen = document.getElementById('autoOpenToggle').checked;
             const text = textarea.value.trim();
 
-            if (!text) return alert('กรุณาวางลิงก์ URL ก่อนนะครับ');
+            if (!text) return alert('กรุณาวางลิงก์ URL ก่อนนะคะ');
             const urlMatches = text.match(/(https?:\/\/[^\s]+)/g);
 
             if (urlMatches && urlMatches.length > 0) {
+                // เพิ่มเข้ารายการทั้งหมดก่อน (ไม่เปิดทีละอัน) แล้วเปิดพร้อมกันรอบเดียว
                 urlMatches.forEach(url => addQrResult(url, 'วาง URL Direct', false));
                 textarea.value = '';
                 if (autoOpen) openLinks(urlMatches);
             } else {
-                alert('ไม่พบลิงก์ URL ที่ถูกต้องครับ');
+                alert('ไม่พบลิงก์ URL ที่ถูกต้องค่ะ');
             }
         }
 
@@ -516,7 +394,7 @@
                     isCameraActive = true;
                     requestAnimationFrame(tickCamera);
                 } catch (err) {
-                    alert('ไม่สามารถเข้าถึงกล้องได้ครับ');
+                    alert('ไม่สามารถเข้าถึงกล้องได้ค่ะ');
                 }
             }
         }
@@ -622,7 +500,7 @@
         }
 
         function exportToCSV() {
-            if (scannedResults.length === 0) return alert('ไม่มีข้อมูลสำหรับ Export ครับ');
+            if (scannedResults.length === 0) return alert('ไม่มีข้อมูลสำหรับ Export ค่ะ');
             let csvContent = "data:text/csv;charset=utf-8,\uFEFFNo,Point,DocID,Source,URL,Time\n";
             scannedResults.forEach((item, index) => {
                 csvContent += `"${scannedResults.length - index}","${item.point}","${item.docid}","${item.source}","${item.url}","${item.timeString}"\n`;
